@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.webpack/
+out/
+*.db
+*.db-journal
+*.db-wal
+.env
+.env.local
+.DS_Store
