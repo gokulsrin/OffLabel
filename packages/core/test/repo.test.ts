@@ -34,6 +34,7 @@ import {
 import { createTag, tagRecord, findTagsForRecord } from '../src/repo/tags.js';
 import { createLink, findLinksFrom, findLinksTo } from '../src/repo/links.js';
 import { queryAuditLog, revertWrite } from '../src/repo/audit.js';
+import { getProfile, upsertProfile, updateProfile } from '../src/repo/profile.js';
 
 let db: Database;
 
@@ -292,5 +293,55 @@ describe('audit log', () => {
 
     const restored = findEventById(db, event.id);
     expect(restored!.type).toBe('visit');
+  });
+});
+
+describe('profile (singleton)', () => {
+  it('returns null when no profile exists', () => {
+    expect(getProfile(db)).toBeNull();
+  });
+
+  it('creates profile on first upsert', () => {
+    const profile = upsertProfile(db, {
+      date_of_birth: '1990-05-15',
+      sex: 'male',
+      height_cm: 178,
+      blood_type: 'O+',
+    });
+    expect(profile.date_of_birth).toBe('1990-05-15');
+    expect(profile.sex).toBe('male');
+    expect(profile.height_cm).toBe(178);
+    expect(profile.blood_type).toBe('O+');
+    expect(profile.updated_at).toBeTruthy();
+  });
+
+  it('updates profile on second upsert (singleton)', () => {
+    upsertProfile(db, { date_of_birth: '1990-05-15', sex: 'male' });
+    const updated = upsertProfile(db, { date_of_birth: '1990-05-15', sex: 'male', height_cm: 180 });
+
+    expect(updated.height_cm).toBe(180);
+
+    // Verify still only one row
+    const rows = db.prepare('SELECT COUNT(*) as count FROM profile').get() as { count: number };
+    expect(rows.count).toBe(1);
+  });
+
+  it('merges partial updates', () => {
+    upsertProfile(db, { date_of_birth: '1990-05-15', sex: 'male', height_cm: 178 });
+    const updated = updateProfile(db, { blood_type: 'O+' });
+
+    expect(updated.blood_type).toBe('O+');
+    expect(updated.height_cm).toBe(178); // preserved
+    expect(updated.sex).toBe('male'); // preserved
+  });
+
+  it('round-trips JSON data', () => {
+    const profile = upsertProfile(db, {
+      data: { occupation: 'Software Engineer', emergency_contact: { name: 'Jane', phone: '555-1234' } },
+    });
+    expect(profile.data).toEqual({
+      occupation: 'Software Engineer',
+      emergency_contact: { name: 'Jane', phone: '555-1234' },
+    });
   });
 });

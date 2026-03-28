@@ -54,6 +54,7 @@ Seven primitives for health data, plus infrastructure tables for organization an
 | **record_tags** | Join table: tag ↔ record |
 | **audit_log** | Every write: agent_id, SQL, previous row state, timestamp |
 | **embeddings** | Vector embeddings for semantic search — any record can be embedded (record_type, record_id, model, embedding BLOB) |
+| **profile** | Singleton user demographics (DOB, sex, height, blood type, ethnicity) — contextualizes all health data interpretation. One row per database. |
 
 ### Hybrid Search (SQL + FTS + Vector)
 

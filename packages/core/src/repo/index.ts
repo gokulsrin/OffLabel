@@ -9,4 +9,5 @@ export * from './people.js';
 export * from './sources.js';
 export * from './tags.js';
 export * from './links.js';
+export * from './profile.js';
 export type { TableName, QueryOptions, InsertOptions } from './base.js';

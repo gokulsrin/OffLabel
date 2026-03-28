@@ -30,7 +30,7 @@ npm test -- --workspace=@offlabel/core   # Test single package
 
 events, interventions, results, conditions, notes, documents, people
 
-Plus infrastructure: sources, tags, links, record_tags, audit_log
+Plus infrastructure: sources, tags, links, record_tags, audit_log, embeddings, profile (singleton)
 
 Every record has: `id` (UUID), `source_id`, `created_at`, `created_by`, `data` (JSON extensibility column)
 

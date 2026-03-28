@@ -4,7 +4,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { Database } from '@offlabel/core';
-import { insertSource, findSources, findStaleSources, updateSource } from '@offlabel/core';
+import { insertSource, findSources, findStaleSources, updateSource, getProfile, upsertProfile } from '@offlabel/core';
+import type { UpsertProfile } from '@offlabel/core';
 import { textResult, errorResult } from '../helpers/response.js';
 
 function resolveGuidesDir(): string {
@@ -113,6 +114,51 @@ export function registerSourcesTools(server: McpServer, db: Database): void {
     try {
       const stale = findStaleSources(db);
       return textResult(stale);
+    } catch (e) {
+      return errorResult((e as Error).message);
+    }
+  });
+
+  server.registerTool('profile_get', {
+    description:
+      'Get the user profile (demographics: DOB, sex, height, blood type, ethnicity). Returns null if no profile has been set. Use this to contextualize health data interpretation (e.g., age-adjusted reference ranges).',
+    inputSchema: z.object({}),
+  }, async () => {
+    try {
+      const profile = getProfile(db);
+      if (!profile) {
+        return textResult({ message: 'No profile set. Use profile_update to set user demographics.' });
+      }
+      return textResult(profile);
+    } catch (e) {
+      return errorResult((e as Error).message);
+    }
+  });
+
+  server.registerTool('profile_update', {
+    description:
+      'Set or update user demographics. Only provided fields are changed — omitted fields are preserved. This is a singleton (one profile per database).',
+    inputSchema: z.object({
+      date_of_birth: z.string().optional().describe('Date of birth (ISO 8601, e.g., 1990-05-15)'),
+      sex: z.enum(['male', 'female', 'other']).optional().describe('Biological sex'),
+      height_cm: z.number().optional().describe('Height in centimeters'),
+      blood_type: z.string().optional().describe('Blood type (e.g., O+, A-, AB+)'),
+      ethnicity: z.string().optional().describe('Ethnicity'),
+      data: z.record(z.unknown()).optional().describe('Additional profile data (occupation, emergency contact, etc.)'),
+    }),
+  }, async (input) => {
+    try {
+      const current = getProfile(db);
+      const merged: UpsertProfile = {
+        date_of_birth: input.date_of_birth ?? current?.date_of_birth ?? null,
+        sex: input.sex ?? current?.sex ?? null,
+        height_cm: input.height_cm ?? current?.height_cm ?? null,
+        blood_type: input.blood_type ?? current?.blood_type ?? null,
+        ethnicity: input.ethnicity ?? current?.ethnicity ?? null,
+        data: input.data ?? current?.data ?? null,
+      };
+      const profile = upsertProfile(db, merged);
+      return textResult(profile);
     } catch (e) {
       return errorResult((e as Error).message);
     }

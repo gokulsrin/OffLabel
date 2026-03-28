@@ -50,6 +50,7 @@ describe('migrations', () => {
     expect(tables).toContain('record_tags');
     expect(tables).toContain('audit_log');
     expect(tables).toContain('embeddings');
+    expect(tables).toContain('profile');
     db.close();
   });
 

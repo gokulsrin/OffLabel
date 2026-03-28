@@ -8,3 +8,4 @@ export * from './people.js';
 export * from './sources.js';
 export * from './tags.js';
 export * from './links.js';
+export * from './profile.js';

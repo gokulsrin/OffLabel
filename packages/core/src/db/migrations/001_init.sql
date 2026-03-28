@@ -171,6 +171,18 @@ CREATE TABLE IF NOT EXISTS embeddings (
   UNIQUE(record_type, record_id, model)
 );
 
+-- Profile (singleton — user demographics for contextualizing health data)
+CREATE TABLE IF NOT EXISTS profile (
+  id TEXT PRIMARY KEY NOT NULL DEFAULT 'default',
+  date_of_birth TEXT,
+  sex TEXT CHECK (sex IN ('male', 'female', 'other')),
+  height_cm REAL,
+  blood_type TEXT,
+  ethnicity TEXT,
+  data TEXT,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_events_timestamp ON events(timestamp);
 CREATE INDEX IF NOT EXISTS idx_results_timestamp ON results(timestamp);

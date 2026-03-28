@@ -298,6 +298,36 @@ const prescriptions = findLinksFrom(db, 'people', doctor.id, 'prescribed');
 
 ---
 
+## Profile (User Demographics)
+
+A singleton table storing baseline demographic data that contextualizes health record interpretation (age-adjusted reference ranges, sex-specific risk calculators, drug dosing).
+
+| Column | Type | Description |
+|--------|------|-------------|
+| `date_of_birth` | TEXT | ISO 8601 date |
+| `sex` | TEXT | `male`, `female`, `other` |
+| `height_cm` | REAL | Height in centimeters |
+| `blood_type` | TEXT | e.g., `O+`, `A-`, `AB+` |
+| `ethnicity` | TEXT | Ethnicity |
+| `data` | TEXT (JSON) | Everything else (occupation, emergency contact, preferences) |
+
+```typescript
+import { getProfile, upsertProfile, updateProfile } from '@offlabel/core';
+
+// Get profile (returns null if not set)
+const profile = getProfile(db);
+
+// Create or fully replace profile
+upsertProfile(db, { date_of_birth: '1990-05-15', sex: 'male', height_cm: 178, blood_type: 'O+' });
+
+// Partial update (preserves existing fields)
+updateProfile(db, { blood_type: 'O+' });
+```
+
+One row per database. Uses upsert semantics — first call creates, subsequent calls update. Not a health primitive — it's infrastructure.
+
+---
+
 ## Search
 
 Three complementary search methods:
