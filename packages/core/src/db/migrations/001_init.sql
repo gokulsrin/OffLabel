@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS sources (
   record_count INTEGER DEFAULT 0,
   notes TEXT,
   config TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  created_by TEXT
 );
 
 -- Events
