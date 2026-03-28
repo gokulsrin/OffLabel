@@ -53,6 +53,24 @@ Seven primitives for health data, plus infrastructure tables for organization an
 | **links** | Typed edges connecting any record to any other record (`from_type, from_id → to_type, to_id, relation`) |
 | **record_tags** | Join table: tag ↔ record |
 | **audit_log** | Every write: agent_id, SQL, previous row state, timestamp |
+| **embeddings** | Vector embeddings for semantic search — any record can be embedded (record_type, record_id, model, embedding BLOB) |
+
+### Hybrid Search (SQL + FTS + Vector)
+
+Agents search health data using three complementary methods, just like how Claude Code uses grep for exact patterns and semantic understanding for broader context:
+
+1. **SQL** — Structured queries on typed columns. "All HR results > 100 bpm in the last week." Exact, fast, the primary interface.
+2. **FTS5** — Keyword text search over notes and documents. "Find notes mentioning 'irregular heartbeat'." Like grep over the text layer.
+3. **Vector similarity** — Semantic search across all record types. "Find everything related to cardiovascular health." Discovers records that don't share keywords but share meaning — the hypertension condition, the metoprolol intervention, the chest pain event, the cardiologist, the ECG document.
+
+The `embeddings` table stores vectors in a separate layer (not on each primitive table) because:
+- **Results are too high-volume** — millions of wearable readings don't benefit from per-row embedding. Instead, embed *aggregated summaries* as notes linked to the result series.
+- **Models change** — the `model` column tracks which embedding model produced each vector. Re-embed when you upgrade without touching data tables.
+- **Selective** — embed notes and conditions always (high semantic value), embed events/interventions when they have meaningful text, never embed individual result rows.
+
+When `sqlite-vec` is added (Phase 3), it enables k-NN vector search as a virtual table. Until then, the embeddings table is ready and waiting.
+
+MCP `health.search(query)` will combine all three methods: FTS keyword match + vector similarity + optional SQL filters, merged and ranked.
 
 ### Analysis Notebooks
 
